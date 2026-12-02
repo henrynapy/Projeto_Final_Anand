@@ -9,7 +9,7 @@ const U64 QUINTA_FILEIRA = 0xff00000000ULL;  //representa a quinta fileira, que 
 #define clear_bit(b, i) ((b) &= ~(1ULL << i))  //desliga um bit, usado para remover a peça da casa.
 #define get_LSB(b) (__builtin_ctzll(b))        //encontra a próxima peça, além de contar quantos zeros existem antes do primeiro bit ligado.
 
-//Represenação inicial das peças.
+//Represenação das peças.
 U64 PB = 0x000000000000FF00ULL;
 U64 CB = 0x0000000000000042ULL;
 U64 BB = 0x0000000000000024ULL;
@@ -26,6 +26,15 @@ U64 RP = 0x1000000000000000ULL;
 
 BluetoothSerial SerialBT;
 
+void enviarMensagem(String mensagem){
+
+  Serial.println(mensagem);
+
+  if (SerialBT.hasClient()) {
+    SerialBT.println(mensagem);
+  }
+}
+
 // Estrutura simples para mapear palavras-chave para caracteres
 struct MapaToken {
   const char* palavra;
@@ -39,12 +48,17 @@ const MapaToken dicionario[] = {
   { "anna", 'a' },
   { "bela", 'b' },
   { "bella", 'b' },
+  { "bispo", 'b'},
   { "césar", 'c' },
   { "cesar", 'c' },
+  { "cavalo", 'c'},
   { "davi", 'd' },
   { "david", 'd' },
+  { "dama", 'd'},
+  { "rainha", 'd'},
   { "eva", 'e' },
   { "éva", 'e' },
+  { "erva", 'e' },
   { "félix", 'f' },
   { "felix", 'f' },
   { "gustavo", 'g' },
@@ -52,6 +66,7 @@ const MapaToken dicionario[] = {
   { "hector", 'h' },
   { "eitor", 'h' },
   { "heitor", 'h' },
+  { "torre", 't'},
 
   // Números
   { "um", '1' },
@@ -133,7 +148,7 @@ void ReiniciarPartida() //Função para o usuário poder reiniciar a partida.
 
     vezDasBrancas = true;
 
-    Serial.println("Nova partida iniciada!");
+    enviarMensagem("Nova partida iniciada!");
     printposicao();
 }
 
@@ -305,11 +320,12 @@ String converterJogada(String textoRecebido) {
 
 // Validação opcional para saber se o formato final é válido (ex: "e2e4")
 bool jogadaValida(const String& jogada) {
-  if (jogada.length() != 4) return false;
+  if (jogada.length() != 5 && jogada.length() != 4) return false;
   if (jogada[0] < 'a' || jogada[0] > 'h') return false;
   if (jogada[1] < '1' || jogada[1] > '8') return false;
   if (jogada[2] < 'a' || jogada[2] > 'h') return false;
   if (jogada[3] < '1' || jogada[3] > '8') return false;
+  if (jogada[4] != '\0' && jogada[4] != 'c' && jogada[4] != 'd' && jogada[4] != 'b' && jogada[4] != 't') return false;
   return true;
 }
 
@@ -320,10 +336,10 @@ void PromocaoPeao(int destino, bool branco, char promocao)
 
         switch(promocao)
         {
-            case 'Q': set_bit(DB, destino); break;
-            case 'R': set_bit(TB, destino); break;
+            case 'D': set_bit(DB, destino); break;
+            case 'T': set_bit(TB, destino); break;
             case 'B': set_bit(BB, destino); break;
-            case 'N': set_bit(CB, destino); break;
+            case 'C': set_bit(CB, destino); break;
             default:  set_bit(DB, destino);
         }
     }
@@ -333,10 +349,10 @@ void PromocaoPeao(int destino, bool branco, char promocao)
 
         switch(promocao)
         {
-            case 'q': set_bit(DP, destino); break;
-            case 'r': set_bit(TP, destino); break;
-            case 'b': set_bit(BP, destino); break;
-            case 'n': set_bit(CP, destino); break;
+            case 'D': set_bit(DP, destino); break;
+            case 'T': set_bit(TP, destino); break;
+            case 'B': set_bit(BP, destino); break;
+            case 'C': set_bit(CP, destino); break;
             default:  set_bit(DP, destino);
         }
     }
@@ -925,7 +941,8 @@ bool capturas(int origem, int destino) {
   // Verifica se p2 contém esse caractere
   if (pecasp.indexOf(p2) != -1) {  // indexOf retorna -1 se não encontrar, se ele enccontrar retorna a posição da string procurada na string observada.
     if (pecasp.indexOf(p1) != -1) {
-      Serial.println("Lance ilegal, faça outro lance");
+                enviarMensagem("Lance ilegal,");
+                enviarMensagem("Faça outro lance");
       return false;
     } else {
       switch (p2) {
@@ -955,7 +972,8 @@ bool capturas(int origem, int destino) {
 
   if (PecasB.indexOf(p2) != -1) {  // indexOf retorna -1 se não encontrar, ou seja, a peça na casa de destino é preta
     if (PecasB.indexOf(p1) != -1) {
-      Serial.println("Lance ilegal, faça outro lance");
+                enviarMensagem("Lance ilegal,");
+                enviarMensagem("Faça outro lance");
       return false;
     } else {
       switch (p2) {
@@ -991,7 +1009,8 @@ bool Verificacao(int origem, int destino) {
     case 'p':
 
     if(!MovimentoPeao(origem, destino)){
-        Serial.println("Movimento ilegal");
+                enviarMensagem("Lance ilegal,");
+                enviarMensagem("Faça outro lance");
         return false;
     }
     break;
@@ -1000,7 +1019,8 @@ bool Verificacao(int origem, int destino) {
     case 'k':
 
       if (!MovimentoRei(origem, destino)) {
-        Serial.println("Movimento ilegal");
+                enviarMensagem("Lance ilegal,");
+                enviarMensagem("Faça outro lance");
         return false;
       }
       break;
@@ -1009,7 +1029,8 @@ bool Verificacao(int origem, int destino) {
     case 'b':
 
       if (!MovimentoBispo(origem, destino)) {
-        Serial.println("Movimento ilegal");
+              enviarMensagem("Lance ilegal,");
+              enviarMensagem("Faça outro lance");
         return false;
       }
       break;
@@ -1018,7 +1039,8 @@ bool Verificacao(int origem, int destino) {
     case 'n':
 
       if(!MovimentoCavalo(origem, destino)){
-        Serial.println("Movimento ilegal");
+                enviarMensagem("Lance ilegal,");
+                enviarMensagem("Faça outro lance");
         return false;
       }
     break;
@@ -1027,7 +1049,8 @@ bool Verificacao(int origem, int destino) {
     case 'r':
 
         if(!MovimentoTorre(origem, destino)){
-            Serial.println("Movimento ilegal");
+                enviarMensagem("Lance ilegal,");
+                enviarMensagem("Faça outro lance");
             return false;
         }
         break;
@@ -1036,7 +1059,8 @@ bool Verificacao(int origem, int destino) {
     case 'q':
 
         if(!MovimentoDama(origem, destino)){
-            Serial.println("Movimento ilegal");
+                enviarMensagem("Lance ilegal,");
+                enviarMensagem("Faça outro lance");
             return false;
         }
         break;
@@ -1160,10 +1184,10 @@ void movimento(char ini[3], char fim[3], char promocao) {
   if(!JogadorCorreta(origem))
   {
     if(vezDasBrancas)
-        Serial.println("Vez das brancas!");
+        enviarMensagem("Jogue Novamente");
 
     else
-        Serial.println("Vez das pretas!");
+        enviarMensagem("Jogue Novamente");
 
     return;
   }
@@ -1173,13 +1197,13 @@ void movimento(char ini[3], char fim[3], char promocao) {
   }
 
   if(pieceAt(origem) == '.'){
-    Serial.println("Lance Impossível");
+    enviarMensagem("Lance Impossível");
     return;
   }
 
   if(MovimentoDeixaReiEmXeque(origem, destino))
   {
-    Serial.println("Seu rei ficaria em xeque");
+    enviarMensagem("Seu rei ficaria em xeque");
     return;
   }
 
@@ -1336,42 +1360,44 @@ void movimento(char ini[3], char fim[3], char promocao) {
     }
     if(EmXeque(true))
     {
-    Serial.println("Rei branco em xeque");
+    enviarMensagem("Rei branco em xeque");
     }
 
     if(EmXeque(false))
     {
-    Serial.println("Rei preto em xeque");
+    enviarMensagem("Rei preto em xeque");
     }
 
     vezDasBrancas = !vezDasBrancas;
 
   } else {
-    Serial.println("Lance ilegal, faça outro lance");
+    enviarMensagem("Lance ilegal,");
+    enviarMensagem("Faça outro lance");
+    
     return;
   }
   //Mate das pretas
   if(EmXeque(true) && !ExisteLanceLegal(true))
   {
-    Serial.println("Xeque-mate! Pretas vencem.");
+    enviarMensagem("Xeque-mate! Pretas vencem.");
     partidaEncerrada = true;
   }
   //Mate das pretas
   if(EmXeque(false) && !ExisteLanceLegal(false))
   {
-    Serial.println("Xeque-mate! Brancas vencem.");
+    enviarMensagem("Xeque-mate! Brancas vencem.");
     partidaEncerrada = true;
   }
   //Rei preto afogado
   if(!EmXeque(true) && !ExisteLanceLegal(true))
   {
-    Serial.println("Afogamento. Empate.");
+    enviarMensagem("Afogamento. Empate.");
     partidaEncerrada = true;
   }
   //Rei branco afogado
   if(!EmXeque(false) && !ExisteLanceLegal(false))
   {
-    Serial.println("Afogamento. Empate.");
+    enviarMensagem("Afogamento. Empate.");
     partidaEncerrada = true;
   }
 }
@@ -1393,7 +1419,7 @@ void processarEntrada(Stream& entrada, const char* origem) {
     String jogada = converterJogada(texto);
 
     Serial.print("Jogada traduzida: ");
-    Serial.println(jogada);
+    enviarMensagem(jogada);
 
     // Verifica se a jogada possui o formato correto
     if (!jogadaValida(jogada)) {
@@ -1407,6 +1433,7 @@ void processarEntrada(Stream& entrada, const char* origem) {
     // Impede jogadas depois do encerramento da partida
     if (partidaEncerrada) {
       Serial.println("A partida terminou. Digite novo para reiniciar.");
+      enviarMensagem("A partida terminou. Fale para reiniciar.");
       return;
     }
 
@@ -1461,10 +1488,12 @@ void printposicao()  //Função que mostra a posição no terminal
 
   Serial.println("  a b c d e f g h");
 
-  if(vezDasBrancas)
-    Serial.println("Vez das brancas");
-  else
-    Serial.println("Vez das pretas");
+  if(vezDasBrancas){
+    enviarMensagem("Vez das brancas");
+  }
+  else{
+    enviarMensagem("Vez das pretas");
+  }
 }
 
 
@@ -1514,6 +1543,7 @@ void loop() {
     char destino[3];
     char promocao = '\0';
     Serial.println("Faça seu lance");
+    enviarMensagem("Faça seu lance");
     lance = Serial.readStringUntil('\n');
     lance.trim();
 
